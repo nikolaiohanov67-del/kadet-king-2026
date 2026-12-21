@@ -478,7 +478,64 @@
       msg.className = "msg ok";
       msg.textContent = "PIN обновлён.";
     });
+const resultsSection =
+  document.getElementById("resultsSection") ||
+  document.querySelector('[data-tab="results"]');
+const resultsTabBtn =
+  document.getElementById("tabResults") ||
+  document.querySelector('[data-target="results"]');
+const publicResultsBox = document.getElementById("publicResults");
 
+function lockResultsUI() {
+  state.unlocked = false;
+  if (publicResultsBox) {
+    publicResultsBox.innerHTML =
+      '<div class="msg err">Введите свой PIN-код во вкладке «Организатор», чтобы просмотреть результаты.</div>';
+  }
+}
+
+async function requestResultsAccess() {
+  if (state.unlocked) {
+    await fetchRemoteEntries();
+    renderPublicResults();
+    renderAdminJournal();
+    return true;
+  }
+
+  const pin = prompt("Введите PIN-код для просмотра результатов:");
+  if (pin === null) return false;
+
+  const inputHash = await hashPin(pin.trim());
+  if (inputHash !== getPinHash()) {
+    alert("Неверный PIN-код.");
+    lockResultsUI();
+    return false;
+  }
+
+  state.unlocked = true;
+  const lockIcon = document.getElementById("lockAdmin");
+  if (lockIcon) lockIcon.textContent = "🔓";
+  await fetchRemoteEntries();
+  renderPublicResults();
+  renderAdminJournal();
+  return true;
+}
+
+if (resultsTabBtn) {
+  resultsTabBtn.addEventListener("click", async (e) => {
+    if (!state.unlocked) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const ok = await requestResultsAccess();
+      if (ok && resultsSection) {
+        resultsSection.hidden = false;
+        resultsSection.style.display = "";
+      }
+    }
+  }, true);
+}
+
+lockResultsUI();
     renderNominations();
     renderPublicResults();
     fetchRemoteEntries().then(renderPublicResults);
