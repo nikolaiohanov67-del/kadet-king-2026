@@ -546,11 +546,29 @@ if (refreshResultsBtn) {
   refreshResultsBtn.addEventListener(
     "click",
     async (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
       if (!state.unlocked) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        await requestResultsAccess();
+        const ok = await requestResultsAccess();
+        if (!ok) return;
       }
+
+      if (!confirm("Точно очистить все голоса? Это действие нельзя отменить.")) {
+        return;
+      }
+
+      if (typeof state === "object") {
+        state.entries = [];
+        if (Array.isArray(state.votes)) state.votes = [];
+      }
+      store.remove(KEYS.locked);
+      store.remove(KEYS.entries);
+
+      if (typeof renderPublicResults === "function") renderPublicResults();
+      if (typeof renderAdminJournal === "function") renderAdminJournal();
+
+      alert("Локальные голоса очищены.");
     },
     true
   );
