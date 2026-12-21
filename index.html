@@ -478,13 +478,17 @@
       msg.className = "msg ok";
       msg.textContent = "PIN обновлён.";
     });
-const resultsSection =
-  document.getElementById("resultsSection") ||
-  document.querySelector('[data-tab="results"]');
+const resultsSection = document.getElementById("view-results");
 const resultsTabBtn =
-  document.getElementById("tabResults") ||
-  document.querySelector('[data-target="results"]');
-const publicResultsBox = document.getElementById("publicResults");
+  document.querySelector('[data-tab="results"]') ||
+  document.querySelector('[data-view="results"]') ||
+  document.querySelector('button[onclick*="results"]') ||
+  Array.from(document.querySelectorAll("button, .tab")).find(
+    (el) => el.textContent.trim().includes("Результаты")
+  );
+const publicResultsBox = document.getElementById("resultsContent");
+const refreshResultsBtn = document.getElementById("refreshResultsBtn");
+    
 
 function lockResultsUI() {
   state.unlocked = false;
@@ -534,11 +538,23 @@ if (resultsTabBtn) {
     }
   }, true);
 }
-
+if (refreshResultsBtn) {
+  refreshResultsBtn.addEventListener(
+    "click",
+    async (e) => {
+      if (!state.unlocked) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        await requestResultsAccess();
+      }
+    },
+    true
+  );
+}
 lockResultsUI();
     renderNominations();
-    renderPublicResults();
-    fetchRemoteEntries().then(renderPublicResults);
+    // renderPublicResults();
+// fetchRemoteEntries().then(renderPublicResults);
     if (store.get(KEYS.locked) === "1") {
       formMsg.className = "msg ok";
       formMsg.textContent = "Вы уже проголосовали — выбор зафиксирован.";
