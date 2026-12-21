@@ -558,21 +558,36 @@ if (refreshResultsBtn) {
         return;
       }
 
-      if (typeof state === "object") {
-        state.entries = [];
-        if (Array.isArray(state.votes)) state.votes = [];
+   if (refreshResultsBtn) {
+  refreshResultsBtn.addEventListener(
+    "click",
+    async (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      if (!state.unlocked) {
+        const ok = await requestResultsAccess();
+        if (!ok) return;
       }
-      store.remove(KEYS.locked);
-      store.remove(KEYS.entries);
 
-      if (typeof renderPublicResults === "function") renderPublicResults();
-      if (typeof renderAdminJournal === "function") renderAdminJournal();
-
-      alert("Локальные голоса очищены.");
+      if (!confirm("Точно очистить все голоса? Это действие нельзя отменить.")) {
+        return;
+      }
     },
     true
   );
 }
+lockResultsUI();
+    renderNominations();
+    // renderPublicResults();
+// fetchRemoteEntries().then(renderPublicResults);
+    if (store.get(KEYS.locked) === "1") {
+      formMsg.className = "msg ok";
+      formMsg.textContent = "Вы уже проголосовали — выбор зафиксирован.";
+    }
+  </script>
+</body>
+</html>
 lockResultsUI();
     renderNominations();
     // renderPublicResults();
