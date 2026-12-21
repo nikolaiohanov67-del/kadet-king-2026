@@ -577,7 +577,19 @@ if (refreshResultsBtn) {
     true
   );
 }
-lockResultsUI();
+const NOMINATIONS = [
+  { id: "cadet_king", title: "Кадет Кинг", candidates: ["Лев", "Макс", "Миша О.", "Алим"] },
+  { id: "cadet_queen", title: "Кадет Квин", candidates: ["Настя", "Ариана", "Лина"] },
+  { id: "zavoz_year", title: "Завоз года", candidates: ["Паша", "Юсупов", "Федя"] },
+  { id: "meme_year", title: "Человек-мем года", candidates: ["Кирилл Ж.", "Миша О.", "Денис", "Абрамов"] },
+  { id: "ks_year", title: "КС года", candidates: ["Марк", "Дима", "Миша Г.", "Миша О."] },
+  { id: "game_year", title: "Гейм года", candidates: ["Влад", "Федя", "Виталик", "Кирилл", "Миша Г.", "Марк"] },
+  { id: "late_year", title: "Опоздавший года", candidates: ["Юсупов", "Ариана", "Коля", "Марк"] },
+  { id: "teacher_year", title: "Учитель года", candidates: ["Екатерина А.", "Будник Н.Ю.", "Андрей Николаевич"] },
+  { id: "kent_year", title: "Кент года", candidates: ["Паша", "Саша Т.", "Кирилл", "Миша Г.", "Марк"] },
+  { id: "good_student_year", title: "Хорошист года", candidates: ["Юсупов", "Лина", "Иванов", "Влад", "Виталик"] }
+];
+      lockResultsUI();
     renderNominations();
     // renderPublicResults();
 // fetchRemoteEntries().then(renderPublicResults);
@@ -588,14 +600,4 @@ lockResultsUI();
   </script>
 </body>
 </html>
-lockResultsUI();
-    renderNominations();
-    // renderPublicResults();
-// fetchRemoteEntries().then(renderPublicResults);
-    if (store.get(KEYS.locked) === "1") {
-      formMsg.className = "msg ok";
-      formMsg.textContent = "Вы уже проголосовали — выбор зафиксирован.";
-    }
-  </script>
-</body>
-</html>
+
