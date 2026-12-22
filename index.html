@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cadet King 3020 — Анонимное голосование</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #07050c;
+      --text: #f7f4ff;
+      --muted: #b7a8d6;
+      --pink: #ff3cac;
+      --grad: linear-gradient(90deg, #ff3cac 0%, #c850c0 52%, #7b61ff 100%);
+      --border: rgba(236, 72, 153, 0.35);
+      --danger: #ff4d6d;
+      --ok: #34d399;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 50% -10%, rgba(196, 69, 180, 0.35), transparent 55%),
+        radial-gradient(circle at 80% 35%, rgba(123, 97, 255, 0.18), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      padding: 14px 12px 56px;
+      min-height: 100vh;
+    }
+    .app {
+      max-width: 540px;
+      margin: 0 auto;
+      background: linear-gradient(180deg, rgba(24, 12, 44, 0.96) 0%, rgba(15, 7, 29, 0.98) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 26px;
+      padding: 18px 16px 26px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+    }
+    .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+    .crown-box {
+      width: 58px; height: 58px; border-radius: 18px;
+      background: var(--grad); display: grid; place-items: center;
+      box-shadow: 0 0 26px rgba(255, 60, 172, 0.45); flex: 0 0 auto;
+    }
+    .crown-box svg { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 2.3; stroke-linejoin: round; }
+    .brand-title { font-size: 23px; font-weight: 800; line-height: 1.1; }
+    .brand-sub { font-size: 12px; letter-spacing: 0.18em; color: var(--muted); text-transform: uppercase; margin-top: 4px; }
+    .tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      background: rgba(8, 4, 16, 0.72); border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 18px; padding: 6px; margin-bottom: 18px;
+    }
+    .tab {
+      border: 0; background: transparent; color: var(--text); border-radius: 13px;
+      padding: 10px 6px; font-size: 13px; font-weight: 700; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      touch-action: manipulation;
+    }
+    .tab.active { background: var(--grad); box-shadow: 0 0 22px rgba(236, 72, 153, 0.45); }
+    .lock-ico { font-size: 12px; line-height: 1; opacity: 0.9; }
+    .hero-card {
+      background: linear-gradient(180deg, rgba(84, 24, 114, 0.42) 0%, rgba(28, 12, 52, 0.72) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 22px;
+      padding: 20px 16px; margin-bottom: 14px;
+    }
+    h1 { margin: 0 0 8px; font-size: 28px; font-weight: 800; }
+    .lead { margin: 0; color: #dfd4f7; font-size: 15px; line-height: 1.45; }
+    .neon-card {
+      background: linear-gradient(160deg, rgba(58, 18, 92, 0.55) 0%, rgba(18, 9, 34, 0.92) 100%);
+      border: 1.5px solid var(--border); border-radius: 22px;
+      padding: 18px 16px; margin-bottom: 14px;
+      box-shadow: inset 0 0 24px rgba(255, 60, 172, 0.08);
+    }
+    .neon-card.missing {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 1px rgba(255, 77, 109, 0.5), 0 0 22px rgba(255, 77, 109, 0.22);
+    }
+    .kicker {
+      font-size: 13px; font-weight: 800; letter-spacing: 0.12em;
+      text-transform: uppercase; color: #f3e8ff; margin-bottom: 12px;
+    }
+    input[type="text"], input[type="password"] {
+      width: 100%; padding: 14px 16px; border-radius: 15px;
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      background: rgba(10, 5, 20, 0.85); color: var(--text); font-size: 16px; outline: none;
+    }
+    input:focus { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(255, 60, 172, 0.2); }
+    .hint { margin-top: 10px; color: var(--muted); font-size: 14px; line-height: 1.38; }
+    .counter-title { font-size: 20px; font-weight: 800; margin: 0 0 4px; }
+    .counter-title span { color: #ff6ec7; }
+    .btn-grad {
+      width: 100%; margin-top: 14px; border: 0; border-radius: 16px;
+      padding: 15px 18px; font-size: 17px; font-weight: 800; color: #fff;
+      background: var(--grad); box-shadow: 0 10px 28px rgba(236, 72, 153, 0.36);
+      cursor: pointer; touch-action: manipulation;
+    }
+    .btn-grad:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-ghost {
+      width: 100%; margin-top: 10px; border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px 14px; font-size: 14px; font-weight: 700; color: var(--text);
+      background: rgba(255, 255, 255, 0.05); cursor: pointer; touch-action: manipulation;
+    }
+    .btn-danger {
+      width: 100%; margin-top: 10px; border: 1px solid rgba(255, 77, 109, 0.55); border-radius: 14px;
+      padding: 12px 14px; font-size: 14px; font-weight: 700; color: #ffd1da;
+      background: rgba(255, 77, 109, 0.16); cursor: pointer; touch-action: manipulation;
+    }
+    .options { display: grid; gap: 9px; }
+    .opt {
+      display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+      border-radius: 14px; background: rgba(12, 6, 24, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.09); cursor: pointer; font-size: 15px;
+      touch-action: manipulation;
+    }
+    .opt.selected {
+      border-color: #ff6ec7;
+      background: linear-gradient(90deg, rgba(255, 60, 172, 0.24), rgba(123, 97, 255, 0.22));
+    }
+    .opt input { accent-color: var(--pink); margin: 0; pointer-events: none; }
+    .opt.locked { pointer-events: none; opacity: 0.85; }
+    .gate { text-align: center; padding: 26px 18px; }
+    .gate-icon {
+      width: 74px; height: 74px; margin: 0 auto 18px; border-radius: 22px;
+      background: rgba(255, 60, 172, 0.14); border: 1.5px solid rgba(255, 60, 172, 0.45);
+      display: grid; place-items: center; font-size: 32px;
+    }
+    .gate h2 { margin: 0 0 10px; font-size: 26px; line-height: 1.2; }
+    .gate p { margin: 0 0 18px; color: var(--muted); font-size: 15px; line-height: 1.45; }
+    .pin-input { text-align: center; letter-spacing: 0.35em; font-weight: 700; }
+    .msg { margin-top: 10px; font-size: 14px; text-align: center; }
+    .msg.err { color: #ff8fa3; }
+    .msg.ok { color: var(--ok); }
+    .log-item {
+      background: rgba(10, 5, 20, 0.8); border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px; padding: 12px; margin-top: 10px; font-size: 13px; white-space: pre-line;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .log-item.journal { display: block; }
+    .row { display: flex; gap: 8px; margin-top: 10px; }
+    .row > * { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="brand">
+      <div class="crown-box" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M3 18h18l-1.5-9-4.5 4-3-7-3 7-4.5-4L3 18z"/></svg>
+      </div>
+      <div>
+        <div class="brand-title">Cadet King 3020</div>
+        <div class="brand-sub">Анонимное голосование</div>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="vote" type="button">
+        <span class="lock-ico">&nbsp;</span>
+        <span>Голосование</span>
+      </button>
+      <button class="tab" data-tab="results" type="button">
+        <span class="lock-ico">📊</span>
+        <span>Результаты</span>
+      </button>
+      <button class="tab" data-tab="admin" type="button">
+        <span class="lock-ico" id="lockAdmin">🔒</span>
+        <span>Организатор</span>
+      </button>
+    </div>
+
+    <section id="view-vote">
+      <div class="hero-card">
+        <h1>Cadet King 3020</h1>
+        <p class="lead">Укажите ваш ник и выберите по одному кандидату в каждой из 10 номинаций. После отправки голос изменить нельзя.</p>
+      </div>
+
+      <div class="neon-card" id="nickCard">
+        <div class="kicker">Ваш ник (обязательно)</div>
+        <input id="nickname" type="text" maxlength="60" placeholder="Введите ваш ник перед отправкой" />
+        <div class="hint">Организатор сможет увидеть в журнале, кто за кого голосовал.</div>
+      </div>
+
+      <div id="nominationsContainer"></div>
+
+      <div class="neon-card">
+        <div class="counter-title">Выбрано: <span id="selectedCount">0</span> / 10</div>
+        <div class="hint">Обязательны ник и выбор во всех номинациях</div>
+        <button class="btn-grad" id="submitBtn" type="button">Отправить голоса</button>
+        <div class="msg" id="formMsg"></div>
+      </div>
+    </section>
+
+    <section id="view-results" style="display:none;">
+      <div class="neon-card" id="resultsGate">
+        <div class="kicker">Доступ к результатам</div>
+        <div class="hint">Введите PIN-код организатора, чтобы открыть общие результаты.</div>
+        <input class="pin-input" id="resultsPinInput" type="password" inputmode="numeric" maxlength="12" placeholder="PIN-код" style="margin-top:10px;" />
+        <button class="btn-grad" id="resultsUnlockBtn" type="button">Показать результаты</button>
+        <div class="msg" id="resultsGateMsg"></div>
+      </div>
+      <div id="resultsPanel" style="display:none;">
+        <div class="neon-card">
+          <div class="kicker">Общие результаты</div>
+          <div class="hint" id="resultsMeta">Голосов учтено: 0</div>
+          <button class="btn-ghost" id="refreshResultsBtn" type="button">Обновить голоса</button>
+        </div>
+        <div id="resultsContent"></div>
+      </div>
+    </section>
+
+    <section id="view-admin" style="display:none;">
+      <div class="neon-card gate" id="adminGate">
+        <div class="gate-icon">🔒</div>
+        <h2>Доступ только для организатора</h2>
+        <p>Введите PIN-код организатора для входа в журнал и настройки.</p>
+        <input class="pin-input" id="adminPinInput" type="password" inputmode="numeric" maxlength="12" placeholder="PIN-код" />
+        <button class="btn-grad" id="adminUnlockBtn" type="button">Войти</button>
+        <div class="msg" id="adminMsg"></div>
+      </div>
+      <div id="adminContent" style="display:none;">
+        <div class="neon-card">
+          <div class="kicker">Смена PIN-кода</div>
+          <div class="row">
+            <input id="newPinInput" type="password" inputmode="numeric" maxlength="12" placeholder="Новый PIN" />
+            <button class="btn-ghost" id="savePinBtn" type="button" style="margin-top:0; max-width:150px;">Сохранить</button>
+          </div>
+          <div class="msg" id="pinChangeMsg"></div>
+        </div>
+        <div class="neon-card">
+          <div class="kicker">Сброс локального голоса</div>
+          <div class="hint">Снимает блокировку голосования и очищает локальный журнал на этом устройстве (удобно после вайпа KV).</div>
+          <button class="btn-danger" id="resetLocalBtn" type="button">Очистить мой локальный голос и журнал</button>
+          <div class="msg" id="resetLocalMsg"></div>
+        </div>
+        <div class="neon-card">
+          <div class="kicker">Журнал: кто за кого голосовал</div>
+          <div id="journalList"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const WORKER_URL = "https://damp-boat-9042.nikolaiohanov67.workers.dev";
+    const PIN_SALT = "ck3020:";
+    const DEFAULT_PIN_HASH = "e2f56563b8333bc38bf15d75c0cfbd3d2c683d6a7c8c426709e4135ca0f88e33";
+
+    const NOMINATIONS = [
+      { id: "n1", title: "1. Кадет Кинг", options: ["Лев", "Макс", "Миша О.", "Алим"] },
+      { id: "n2", title: "2. Кадет Квин", options: ["Настя", "Ариана", "Лина"] },
+      { id: "n3", title: "3. Завоз года", options: ["Паша", "Юсупов", "Федя", "Саша Т."] },
+      { id: "n4", title: "4. Человек мем года", options: ["Кирилл Ж.", "Миша О.", "Денис", "Абрамов"] },
+      { id: "n5", title: "5. КС года", options: ["Марк", "Дима", "Миша Г", "Миша О."] },
+      { id: "n6", title: "6. Гейм года", options: ["Влад", "Федя", "Виталик", "Кирилл", "Миша Г", "Марк"] },
+      { id: "n7", title: "7. Опоздавший года", options: ["Юсупов", "Ариана", "Коля", "Марк"] },
+      { id: "n8", title: "8. Учитель года", options: ["Екатерина А.", "Будник Н.Ю.", "Андрей Николаевич"] },
+      { id: "n9", title: "9. Кент года", options: ["Паша", "Саша Т.", "Кирилл", "Миша Г", "Марк"] },
+      { id: "n10", title: "10. Хорошист года", options: ["Юсупов", "Лина", "Иванов", "Влад", "Виталик"] }
+    ];
+
+    const mem = new Map();
+    const store = {
+      get(k) { try { return localStorage.getItem(k); } catch { return mem.has(k) ? mem.get(k) : null; } },
+      set(k, v) { try { localStorage.setItem(k, v); } catch { mem.set(k, v); } },
+      remove(k) { try { localStorage.removeItem(k); } catch {} mem.delete(k); }
+    };
+    const KEYS = { locked: "ck3020_locked", journal: "ck3020_journal", pinHash: "ck3020_pin_hash" };
+
+    try {
+      if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.ready();
+        window.Telegram.WebApp.expand();
+      }
+    } catch {}
+
+    const state = { votes: {}, unlocked: false, remoteEntries: null, lastWorkerStatus: null };
+    const container = document.getElementById("nominationsContainer");
+    const nickInput = document.getElementById("nickname");
+    const submitBtn = document.getElementById("submitBtn");
+    const formMsg = document.getElementById("formMsg");
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    async function hashPin(pin) {
+      try {
+        if (window.crypto && window.crypto.subtle) {
+          const data = new TextEncoder().encode(PIN_SALT + pin);
+          const digest = await crypto.subtle.digest("SHA-256", data);
+          return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+        }
+      } catch {}
+      return "";
+    }
+
+    const getPinHash = () => store.get(KEYS.pinHash) || DEFAULT_PIN_HASH;
+    const getLocalJournal = () => { try { return JSON.parse(store.get(KEYS.journal) || "[]"); } catch { return []; } };
+    const getEntries = () => Array.isArray(state.remoteEntries) ? state.remoteEntries : getLocalJournal();
+
+    function updateCounter() {
+      document.getElementById("selectedCount").textContent = String(Object.keys(state.votes).length);
+    }
+
+    function syncNominationSelection(nomId) {
+      const group = container.querySelector(`.options[data-nom-id="${nomId}"]`);
+      if (!group) return;
+      const selectedValue = state.votes[nomId];
+      group.querySelectorAll(".opt").forEach((opt) => {
+        const isSel = opt.dataset.value === selectedValue;
+        opt.classList.toggle("selected", isSel);
+        const radio = opt.querySelector('input[type="radio"]');
+        if (radio) radio.checked = isSel;
+      });
+      updateCounter();
+    }
+
+    function renderNominations() {
+      container.innerHTML = NOMINATIONS.map((nom) => `
+        <div class="neon-card" data-nom-card="${nom.id}">
+          <div class="kicker">${escapeHtml(nom.title)}</div>
+          <div class="options" data-nom-id="${nom.id}">
+            ${nom.options.map((opt) => {
+              const sel = state.votes[nom.id] === opt;
+              const safeOpt = escapeHtml(opt);
+              return `
+                <div class="opt ${sel ? "selected" : ""}" data-value="${safeOpt}">
+                  <input type="radio" name="${nom.id}" value="${safeOpt}" ${sel ? "checked" : ""} />
+                  <span>${safeOpt}</span>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `).join("");
+      updateCounter();
+      if (store.get(KEYS.locked) === "1") lockVotingUI();
+    }
+
+    function lockVotingUI() {
+      submitBtn.disabled = true;
+      nickInput.disabled = true;
+      container.querySelectorAll(".opt").forEach((el) => el.classList.add("locked"));
+      container.querySelectorAll("input").forEach((el) => { el.disabled = true; });
+    }
+
+    function unlockVotingUI() {
+      submitBtn.disabled = false;
+      nickInput.disabled = false;
+      nickInput.value = "";
+      state.votes = {};
+      formMsg.className = "msg";
+      formMsg.textContent = "";
+      document.getElementById("nickCard")?.classList.remove("missing");
+      renderNominations();
+    }
+
+    function buildTotals(entries) {
+      const totals = {};
+      for (const nom of NOMINATIONS) totals[nom.title] = {};
+      for (const item of entries) {
+        for (const [nomTitle, candidate] of Object.entries(item.votes || {})) {
+          totals[nomTitle] = totals[nomTitle] || {};
+          totals[nomTitle][candidate] = (totals[nomTitle][candidate] || 0) + 1;
+        }
+      }
+      return totals;
+    }
+
+    function renderPublicResults() {
+      const entries = getEntries();
+      const totals = buildTotals(entries);
+      const statusNote = state.lastWorkerStatus && state.lastWorkerStatus !== 200
+        ? ` — сервер вернул ${state.lastWorkerStatus}, показан локальный журнал`
+        : "";
+      document.getElementById("resultsMeta").textContent = WORKER_URL
+        ? `Голосов учтено: ${entries.length}${statusNote}`
+        : `Голосов учтено (только это устройство): ${entries.length}`;
+
+      document.getElementById("resultsContent").innerHTML = Object.entries(totals).map(([nomTitle, map]) => {
+        const rows = Object.entries(map).sort((a, b) => b[1] - a[1]);
+        return `
+          <div class="neon-card">
+            <div class="kicker">${escapeHtml(nomTitle)}</div>
+            ${rows.length
+              ? rows.map(([k, v]) => `<div class="log-item"><span>${escapeHtml(k)}</span><strong>${Number(v) || 0}</strong></div>`).join("")
+              : `<div class="hint">Голосов пока нет</div>`}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderAdminJournal() {
+      if (!state.unlocked) return;
+      const entries = getEntries();
+      document.getElementById("adminGate").style.display = "none";
+      document.getElementById("adminContent").style.display = "block";
+      document.getElementById("journalList").innerHTML = entries.length
+        ? entries.map((item) => {
+            const lines = Object.entries(item.votes || {})
+              .map(([k, v]) => `${escapeHtml(k)}: ${escapeHtml(v)}`)
+              .join("\n");
+            return `<div class="log-item journal"><strong>${escapeHtml(item.nickname || "Без ника")}</strong> (${escapeHtml(item.time || "")})\n${lines}</div>`;
+          }).join("")
+        : `<div class="hint">Записей пока нет.</div>`;
+    }
+
+    async function fetchRemoteEntries() {
+      if (!WORKER_URL) return;
+      try {
+        const res = await fetch(WORKER_URL, { method: "GET", cache: "no-store" });
+        state.lastWorkerStatus = res.status;
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data)) state.remoteEntries = data;
+        else if (Array.isArray(data.entries)) state.remoteEntries = data.entries;
+      } catch {
+        state.lastWorkerStatus = "network";
+      }
+    }
+
+    function syncResultsLockView() {
+      document.getElementById("resultsGate").style.display = state.unlocked ? "none" : "block";
+      document.getElementById("resultsPanel").style.display = state.unlocked ? "block" : "none";
+    }
+
+    async function setTab(tabName) {
+      document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === tabName));
+      document.getElementById("view-vote").style.display = tabName === "vote" ? "block" : "none";
+      document.getElementById("view-results").style.display = tabName === "results" ? "block" : "none";
+      document.getElementById("view-admin").style.display = tabName === "admin" ? "block" : "none";
+
+      if (tabName === "results") {
+        syncResultsLockView();
+        if (state.unlocked) {
+          await fetchRemoteEntries();
+          renderPublicResults();
+        }
+      }
+      if (tabName === "admin" && state.unlocked) {
+        await fetchRemoteEntries();
+        renderAdminJournal();
+      }
+    }
+
+    document.querySelector(".tabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab");
+      if (btn) setTab(btn.dataset.tab);
+    });
+
+    document.getElementById("resultsUnlockBtn").addEventListener("click", async () => {
+      const pin = document.getElementById("resultsPinInput").value.trim();
+      const msg = document.getElementById("resultsGateMsg");
+      if (!pin) {
+        msg.className = "msg err";
+        msg.textContent = "Введите PIN-код.";
+        return;
+      }
+      const inputHash = await hashPin(pin);
+      if (inputHash && inputHash === getPinHash()) {
+        state.unlocked = true;
+        document.getElementById("lockAdmin").textContent = "🔓";
+        msg.textContent = "";
+        syncResultsLockView();
+        await fetchRemoteEntries();
+        renderPublicResults();
+      } else {
+        msg.className = "msg err";
+        msg.textContent = "Неверный PIN-код.";
+      }
+    });
+
+    document.getElementById("refreshResultsBtn").addEventListener("click", async () => {
+      await fetchRemoteEntries();
+      renderPublicResults();
+    });
+
+    container.addEventListener("click", (e) => {
+      if (store.get(KEYS.locked) === "1") return;
+      const opt = e.target.closest(".opt");
+      if (!opt) return;
+      const group = opt.closest(".options");
+      if (!group) return;
+      const nomId = group.dataset.nomId;
+      state.votes[nomId] = opt.dataset.value;
+      document.querySelector(`[data-nom-card="${nomId}"]`)?.classList.remove("missing");
+      syncNominationSelection(nomId);
+    });
+
+    submitBtn.addEventListener("click", async () => {
+      if (store.get(KEYS.locked) === "1") return;
+      const nickname = nickInput.value.trim();
+      const nickCard = document.getElementById("nickCard");
+      let ok = true;
+
+      if (!nickname) { nickCard.classList.add("missing"); ok = false; }
+      else nickCard.classList.remove("missing");
+
+      const votesReadable = {};
+      for (const nom of NOMINATIONS) {
+        const card = document.querySelector(`[data-nom-card="${nom.id}"]`);
+        const choice = state.votes[nom.id];
+        if (!choice) { card?.classList.add("missing"); ok = false; }
+        else { card?.classList.remove("missing"); votesReadable[nom.title] = choice; }
+      }
+
+      if (!ok) {
+        formMsg.className = "msg err";
+        formMsg.textContent = "Укажите ник и выберите кандидата во всех 10 номинациях.";
+        return;
+      }
+
+      submitBtn.disabled = true;
+      formMsg.className = "msg";
+      formMsg.textContent = "Отправляем голоса...";
+
+      const entry = { nickname, votes: votesReadable, time: new Date().toLocaleString("ru-RU") };
+      let remoteSaved = false;
+
+      if (WORKER_URL) {
+        try {
+          const res = await fetch(WORKER_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(entry)
+          });
+          state.lastWorkerStatus = res.status;
+          remoteSaved = res.ok;
+        } catch {
+          state.lastWorkerStatus = "network";
+        }
+      }
+
+      const journal = getLocalJournal();
+      journal.unshift(entry);
+      store.set(KEYS.journal, JSON.stringify(journal));
+      store.set(KEYS.locked, "1");
+      lockVotingUI();
+      formMsg.className = "msg ok";
+      formMsg.textContent = remoteSaved
+        ? "Голоса зафиксированы на сервере. Изменить выбор нельзя."
+        : `Сервер вернул ${state.lastWorkerStatus || "ошибку"} — голос сохранён локально на этом устройстве.`;
+    });
+
+    document.getElementById("adminUnlockBtn").addEventListener("click", async () => {
+      const pin = document.getElementById("adminPinInput").value.trim();
+      const msg = document.getElementById("adminMsg");
+      if (!pin) {
+        msg.className = "msg err";
+        msg.textContent = "Введите PIN-код.";
+        return;
+      }
+      const inputHash = await hashPin(pin);
+      if (inputHash && inputHash === getPinHash()) {
+        state.unlocked = true;
+        document.getElementById("lockAdmin").textContent = "🔓";
+        msg.className = "msg ok";
+        msg.textContent = "Доступ открыт.";
+        await fetchRemoteEntries();
+        renderAdminJournal();
+      } else {
+        msg.className = "msg err";
+        msg.textContent = "Неверный PIN-код.";
+      }
+    });
+
+    document.getElementById("savePinBtn").addEventListener("click", async () => {
+      const nextPin = document.getElementById("newPinInput").value.trim();
+      const msg = document.getElementById("pinChangeMsg");
+      if (nextPin.length < 4) {
+        msg.className = "msg err";
+        msg.textContent = "PIN должен быть не короче 4 символов.";
+        return;
+      }
+      const nextHash = await hashPin(nextPin);
+      store.set(KEYS.pinHash, nextHash);
+      document.getElementById("newPinInput").value = "";
+      msg.className = "msg ok";
+      msg.textContent = "PIN обновлён.";
+    });
+
+    document.getElementById("resetLocalBtn").addEventListener("click", () => {
+      if (!confirm("Сбросить ваш локальный голос и локальный журнал на этом устройстве? (Данные на сервере/KV не затрагиваются.)")) {
+        return;
+      }
+      store.remove(KEYS.locked);
+      store.remove(KEYS.journal);
+      unlockVotingUI();
+      renderAdminJournal();
+      renderPublicResults();
+      const msg = document.getElementById("resetLocalMsg");
+      msg.className = "msg ok";
+      msg.textContent = "Локальный голос и журнал очищены — можно голосовать заново.";
+    });
+
+    renderNominations();
+    if (store.get(KEYS.locked) === "1") {
+      formMsg.className = "msg ok";
+      formMsg.textContent = "Вы уже проголосовали — выбор зафиксирован.";
+    }
+  </script>
+</body>
+</html>
